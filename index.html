@@ -2,464 +2,591 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>太公陰符經 · 兵占決策</title>
+    <meta name="theme-color" content="#000000">
+    <title>神機兵占 · 陰符經</title>
     <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.6.12/lunar.js"></script>
     <style>
         :root {
-            --bg-color: #000000;
-            --card-bg: #1c1c1e;
+            --bg-color: #050505;
+            --card-bg: rgba(28, 28, 30, 0.95);
             --text-main: #f5f5f7;
-            --text-sub: #86868b;
-            --gold: #d4af37;
+            --text-sub: #8e8e93;
+            --gold: #d4af37; /* 核心主色：鎏金 */
+            --gold-dim: rgba(212, 175, 55, 0.2);
             --red: #ff453a;
-            --green: #32d74b;
+            --green: #30d158;
             --blue: #0a84ff;
+            --border: #333;
         }
 
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
             background-color: var(--bg-color);
             color: var(--text-main);
             margin: 0;
-            padding: 20px 15px 40px;
+            /* 适配刘海屏安全区 */
+            padding: calc(10px + env(safe-area-inset-top)) 15px calc(20px + env(safe-area-inset-bottom));
             display: flex;
             flex-direction: column;
             align-items: center;
             min-height: 100vh;
+            /* subtle background texture */
+            background-image: radial-gradient(circle at center, #1a1a1a 0%, #000 100%);
         }
 
-        /* 顶部标题栏 */
+        /* 顶部栏 */
         header {
             width: 100%;
             text-align: center;
-            margin-bottom: 20px;
-            border-bottom: 1px solid #333;
-            padding-bottom: 15px;
+            margin-bottom: 25px;
+            position: relative;
         }
-        h1 { margin: 0; font-size: 1.5rem; letter-spacing: 2px; color: var(--gold); font-weight: 500; }
-        .subtitle { font-size: 0.8rem; color: var(--text-sub); margin-top: 5px; }
+        h1 { 
+            margin: 0; 
+            font-size: 1.4rem; 
+            letter-spacing: 4px; 
+            color: var(--gold); 
+            font-weight: 600; 
+            text-shadow: 0 2px 10px rgba(212, 175, 55, 0.3);
+        }
+        .lineage { 
+            font-size: 0.7rem; 
+            color: var(--text-sub); 
+            margin-top: 6px; 
+            font-family: "Songti SC", serif; 
+            opacity: 0.8;
+        }
 
-        /* 控制面板 */
+        /* 控制区 */
         .controls {
             display: flex;
-            gap: 10px;
+            gap: 12px;
             width: 100%;
-            max-width: 400px;
-            margin-bottom: 20px;
+            max-width: 420px;
+            margin-bottom: 30px;
+        }
+        .input-group {
+            flex: 2;
+            position: relative;
+            background: #1c1c1e;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
         }
         input[type="datetime-local"] {
-            flex: 2;
-            padding: 10px;
-            border-radius: 8px;
-            border: 1px solid #333;
-            background: #2c2c2e;
+            width: 100%;
+            background: transparent;
+            border: none;
             color: #fff;
-            font-size: 1rem;
-            outline: none;
+            padding: 12px;
+            font-size: 0.95rem;
+            font-family: monospace;
         }
+        /* 隐藏日历图标，整个区域可点 */
+        input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            opacity: 0.6;
+            cursor: pointer;
+        }
+
         button {
             flex: 1;
-            padding: 10px;
-            border-radius: 8px;
+            padding: 0 20px;
+            border-radius: 10px;
             border: none;
             background: var(--gold);
             color: #000;
-            font-weight: bold;
-            font-size: 1rem;
+            font-weight: 600;
+            font-size: 0.95rem;
             cursor: pointer;
+            box-shadow: 0 4px 12px rgba(212, 175, 55, 0.2);
+            transition: transform 0.1s;
         }
-        button:active { opacity: 0.8; }
-        button.reset { background: #3a3a3c; color: #fff; }
+        button:active { transform: scale(0.96); }
+        button.reset { 
+            background: #3a3a3c; 
+            color: #fff; 
+            flex: 0.8; 
+            box-shadow: none;
+        }
 
-        /* 罗盘核心区 - 视觉优化 */
-        .compass-container {
+        /* === 核心罗盘 (Perfect Alignment Fix) === */
+        .compass-stage {
             position: relative;
-            width: 300px;
-            height: 300px;
-            margin: 10px auto 30px;
+            width: 320px;
+            height: 320px;
+            margin: 0 auto 40px;
+            /* 确保罗盘居中 */
         }
 
         .plate {
             position: absolute;
             top: 0; left: 0;
+            width: 100%; height: 100%;
             border-radius: 50%;
+            pointer-events: none; /* 穿透点击 */
             display: flex;
             justify-content: center;
             align-items: center;
-            transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+            transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
 
-        /* 地盘 (分地转辕) - 静止 */
+        /* 地盘 (Outer Ring) - 静止 */
         .plate-earth {
-            width: 100%; height: 100%;
-            background: radial-gradient(circle, #2c2c2e 60%, #000 100%);
-            border: 2px solid #48484a;
+            border: 1px solid #333;
+            background: radial-gradient(circle, transparent 65%, #111 66%, #1c1c1e 100%);
+            box-shadow: 0 0 30px rgba(0,0,0,0.5);
             z-index: 1;
         }
+        /* 地盘装饰圈 */
+        .plate-earth::after {
+            content: ''; position: absolute;
+            top: 5px; left: 5px; right: 5px; bottom: 5px;
+            border: 1px solid #444; border-radius: 50%;
+            opacity: 0.5;
+        }
 
-        /* 天盘 (司天轮范) - 旋转 */
+        /* 天盘 (Inner Ring) - 旋转 */
         .plate-heaven {
-            width: 70%; height: 70%;
-            top: 15%; left: 15%;
-            border: 1px dashed var(--gold);
+            /* 不再使用 top/left 定位，而是使用 transform 缩放来实现大小差异，保证同心 */
+            /* 但为了字体的清晰度，我们还是用同尺寸容器，通过半径计算位置 */
             z-index: 2;
         }
+        /* 天盘装饰圈 */
+        .plate-heaven::before {
+            content: ''; position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 72%; height: 72%; /* 230px */
+            border: 1px dashed var(--gold);
+            border-radius: 50%;
+            opacity: 0.6;
+            background: radial-gradient(circle, #222 0%, transparent 60%);
+        }
 
+        /* 罗盘上的字 */
         .char {
             position: absolute;
-            width: 30px; height: 30px;
-            line-height: 30px;
+            width: 32px; height: 32px;
+            line-height: 32px;
             text-align: center;
             font-weight: bold;
-            font-size: 0.9rem;
+            /* 关键：使用 translate 居中，不再依赖 top/left 的偏移计算 */
+            transform-origin: center center; 
         }
-        /* 地盘文字：显示地支+秘字 */
-        .char-earth { color: var(--text-sub); font-size: 0.75rem; white-space: nowrap; }
-        /* 天盘文字：显示怪字 */
-        .char-heaven { color: var(--gold); font-size: 1.2rem; text-shadow: 0 0 8px rgba(212, 175, 55, 0.4); }
 
-        .center-info {
+        .char-earth { 
+            color: #666; 
+            font-size: 0.75rem; 
+            font-family: monospace;
+        }
+        
+        .char-heaven { 
+            color: var(--gold); 
+            font-size: 1.1rem; 
+            text-shadow: 0 0 10px rgba(212, 175, 55, 0.6);
+        }
+
+        /* 中心状态 */
+        .center-status {
             position: absolute;
             top: 50%; left: 50%;
             transform: translate(-50%, -50%);
             text-align: center;
             z-index: 10;
+            width: 120px;
         }
-        .verdict { font-size: 1.8rem; font-weight: 800; }
-        .verdict-desc { font-size: 0.8rem; color: var(--text-sub); margin-top: 2px; }
+        .verdict-big { 
+            font-size: 1.6rem; 
+            font-weight: 800; 
+            color: var(--text-main);
+            margin-bottom: 4px;
+        }
+        .verdict-label { 
+            font-size: 0.7rem; 
+            color: var(--gold); 
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
 
-        /* 卡片布局 */
-        .cards {
+        /* 结果卡片流 */
+        .dashboard {
             width: 100%;
-            max-width: 600px;
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
+            max-width: 500px;
+            display: grid;
+            gap: 16px;
         }
 
         .card {
             background: var(--card-bg);
             border-radius: 12px;
-            padding: 16px;
-            position: relative;
-            border-left: 4px solid #444;
+            padding: 18px;
+            border: 1px solid rgba(255,255,255,0.05);
+            /* Glassmorphism */
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
         }
+        .card:active { transform: scale(0.98); }
 
-        .card-header {
+        .card-head {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 8px;
-            border-bottom: 1px solid #333;
+            margin-bottom: 10px;
             padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
         }
-        .card-title { font-weight: 600; font-size: 1rem; color: var(--gold); }
-        .card-tag { font-size: 0.7rem; padding: 2px 6px; background: #333; border-radius: 4px; color: #aaa; }
+        .card-title { font-size: 0.9rem; color: var(--gold); font-weight: 600; opacity: 0.9; }
+        .card-badge { 
+            font-size: 0.65rem; 
+            padding: 2px 6px; 
+            border-radius: 4px; 
+            background: rgba(255,255,255,0.1); 
+            color: #aaa; 
+        }
 
-        .main-text { font-size: 1.1rem; font-weight: bold; margin-bottom: 4px; display: block; }
-        .sub-text { font-size: 0.9rem; color: #ccc; line-height: 1.5; }
-        
-        .quote {
-            font-family: "Kaiti", serif;
-            font-size: 0.85rem;
-            color: var(--text-sub);
-            margin-top: 10px;
-            padding-top: 5px;
+        .content-main { font-size: 1.1rem; font-weight: bold; margin-bottom: 6px; color: #fff; }
+        .content-sub { font-size: 0.85rem; color: #999; line-height: 1.5; }
+        .content-quote {
+            margin-top: 12px;
+            padding-top: 8px;
             border-top: 1px dashed #333;
+            font-size: 0.75rem;
+            color: #666;
+            font-family: "Kaiti", "Songti SC", serif;
             font-style: italic;
         }
 
-        /* 状态颜色 */
-        .good { color: var(--green) !important; border-left-color: var(--green) !important; }
-        .bad { color: var(--red) !important; border-left-color: var(--red) !important; }
-        .neutral { color: var(--blue) !important; border-left-color: var(--blue) !important; }
-        .stable { color: var(--gold) !important; border-left-color: var(--gold) !important; }
+        /* 动态颜色类 */
+        .color-good { color: var(--green) !important; }
+        .color-bad { color: var(--red) !important; }
+        .color-neutral { color: var(--blue) !important; }
+        .color-stable { color: var(--gold) !important; }
 
-        footer { margin-top: 40px; font-size: 0.7rem; color: #444; text-align: center; }
-
+        footer {
+            margin-top: 50px;
+            text-align: center;
+            font-size: 0.7rem;
+            color: #444;
+        }
     </style>
 </head>
 <body>
 
     <header>
         <h1>太公陰符經</h1>
-        <div class="subtitle">神機兵占 · 轉轅演局 · V4.0</div>
+        <div class="lineage">源流：姜尚 · 鬼谷子 · 諸葛武侯 · 劉青田</div>
     </header>
 
     <div class="controls">
-        <input type="datetime-local" id="dateInput">
+        <div class="input-group">
+            <input type="datetime-local" id="dateInput">
+        </div>
         <button onclick="calculate()">演局</button>
         <button class="reset" onclick="setNow()">歸位</button>
     </div>
 
-    <div class="compass-container">
+    <div class="compass-stage">
         <div class="plate plate-earth" id="earthPlate"></div>
         <div class="plate plate-heaven" id="heavenPlate"></div>
         
-        <div class="center-info">
-            <div id="centerVerdict" class="verdict">-</div>
-            <div id="centerDesc" class="verdict-desc">天地大局</div>
+        <div class="center-status">
+            <div id="centerVerdict" class="verdict-big">-</div>
+            <div id="centerDesc" class="verdict-label">月將加時</div>
         </div>
     </div>
 
-    <div class="cards">
+    <div class="dashboard">
         
-        <div class="card" id="card-heaven">
-            <div class="card-header">
-                <span class="card-title">天地大局 (吉凶)</span>
-                <span class="card-tag">客觀環境</span>
+        <div class="card">
+            <div class="card-head">
+                <span class="card-title">天地大局 (客觀環境)</span>
+                <span class="card-badge">司天輪範</span>
             </div>
-            <div class="main-text" id="heavenMain">-</div>
-            <div class="sub-text" id="heavenSub">-</div>
-            <div class="quote" id="heavenQuote">經云：司天輪範，分地轉轅。</div>
+            <div class="content-main" id="heavenMain">-</div>
+            <div class="content-sub" id="heavenSub">-</div>
+            <div class="content-quote" id="heavenQuote">經云：司天輪範，分地轉轅。</div>
         </div>
 
-        <div class="card" id="card-strat">
-            <div class="card-header">
-                <span class="card-title">兵法策略 (十將)</span>
-                <span class="card-tag">我方動作</span>
+        <div class="card">
+            <div class="card-head">
+                <span class="card-title">兵法策略 (我方動作)</span>
+                <span class="card-badge">事機十將</span>
             </div>
-            <div class="main-text" id="stratMain">-</div>
-            <div class="sub-text" id="stratSub">-</div>
-            <div class="quote" id="stratQuote">-</div>
+            <div class="content-main" id="stratMain">-</div>
+            <div class="content-sub" id="stratSub">-</div>
+            <div class="content-quote" id="stratQuote">-</div>
         </div>
 
-        <div class="card" style="border-left-color: var(--blue);">
-            <div class="card-header">
-                <span class="card-title">人物用神 (十二神)</span>
-                <span class="card-tag">對手/對象</span>
+        <div class="card">
+            <div class="card-head">
+                <span class="card-title">人物用神 (對手對象)</span>
+                <span class="card-badge">人物十二神</span>
             </div>
-            <div class="main-text" id="personMain">-</div>
-            <div class="sub-text" id="personSub">-</div>
-            <div class="quote">經云：用神為人物門，知何人往來。</div>
+            <div class="content-main" id="personMain">-</div>
+            <div class="content-sub" id="personSub">-</div>
         </div>
 
-        <div class="card" style="border-left-color: #666;">
-            <div class="card-header">
-                <span class="card-title">外應機鋒 (刻應)</span>
-                <span class="card-tag">環境徵兆</span>
+        <div class="card">
+            <div class="card-head">
+                <span class="card-title">外應機鋒 (環境徵兆)</span>
+                <span class="card-badge">刻應三十四機</span>
             </div>
-            <div class="sub-text" id="keyingMain">-</div>
-            <div class="quote">經云：機鋒為刻應門，主知人之舉動。</div>
+            <div class="content-sub" id="keyingMain">-</div>
+            <div class="content-quote">經云：機鋒為刻應門，主知人之舉動。</div>
         </div>
+
     </div>
 
     <footer>
-        源流：姜尚 · 鬼谷子 · 諸葛亮 · 劉伯溫<br>
-        Code by Gemini | 基於道藏善本校訂
+        <p>Code by YinFu Project Team (V5.0 Commercial)</p>
+        <p>Based on Ancient Taoist Text (Daozang Edition)</p>
     </footer>
 
     <script>
-        // ================== 数据定义 (善本校订) ==================
-        
+        // ================= 数据字典 (完美复刻道藏善本) =================
+
         const ZHI = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
         
-        // 天盘八字 (司天轮范) - 对应八卦天象
+        // 天盘八字 (天象)
         const HEAVEN_MAP = {
-            "乾": { code: "夰", name: "乾", wu: "金" }, // Gao
-            "兑": { code: "鋋", name: "兑", wu: "金" }, // Chan
-            "离": { code: "焱", name: "离", wu: "火" }, // Yan
-            "震": { code: "雺", name: "震", wu: "木" }, // Meng
-            "巽": { code: "飍", name: "巽", wu: "木" }, // Biao
-            "坎": { code: "囦", name: "坎", wu: "水" }, // Yuan
-            "艮": { code: "屵", name: "艮", wu: "土" }, // E
-            "坤": { code: "甡", name: "坤", wu: "土" }  // Shen
+            "乾": { code: "夰", wu: "金" }, // Gao
+            "兑": { code: "鋋", wu: "金" }, // Chan
+            "离": { code: "焱", wu: "火" }, // Yan
+            "震": { code: "雺", wu: "木" }, // Meng
+            "巽": { code: "飍", wu: "木" }, // Biao
+            "坎": { code: "囦", wu: "水" }, // Yuan
+            "艮": { code: "屵", wu: "土" }, // E
+            "坤": { code: "甡", wu: "土" }  // Shen
         };
 
-        // 地盘八字 (分地转辕) - 对应地理方位
-        // 补全了善本中的地盘秘字，用于显示在罗盘上
+        // 地盘八字 (转辕) - 补全
         const EARTH_MAP = {
-            "乾": { code: "夾", full: "夾(西北)", wu: "金" }, // Jia (西北)
-            "兑": { code: "通", full: "通(正西)", wu: "金" }, // Tong (正西) 󰓢
-            "离": { code: "烈", full: "烈(正南)", wu: "火" }, // Lie (正南)
-            "震": { code: "信", full: "信(正東)", wu: "木" }, // Xin (正东)
-            "巽": { code: "揚", full: "揚(東南)", wu: "木" }, // Yang (东南)
-            "坎": { code: "災", full: "災(正北)", wu: "水" }, // Zai (正北) 𡿧
-            "艮": { code: "純", full: "純(東北)", wu: "土" }, // Chun (东北)
-            "坤": { code: "靜", full: "靜(西南)", wu: "土" }  // Jing (西南)
+            "乾": { code: "夾" }, // Jia
+            "兑": { code: "通" }, // Tong 
+            "离": { code: "烈" }, // Lie 
+            "震": { code: "信" }, // Xin 
+            "巽": { code: "揚" }, // Yang 
+            "坎": { code: "災" }, // Zai 
+            "艮": { code: "純" }, // Chun 
+            "坤": { code: "靜" }  // Jing 
         };
 
-        // 地支属性映射
-        const ZHI_INFO = {
+        // 地支映射
+        const ZHI_ATTR = {
             "子": { gua: "坎", wu: "水" }, "丑": { gua: "艮", wu: "土" }, "寅": { gua: "艮", wu: "土" },
             "卯": { gua: "震", wu: "木" }, "辰": { gua: "巽", wu: "木" }, "巳": { gua: "巽", wu: "木" },
             "午": { gua: "离", wu: "火" }, "未": { gua: "坤", wu: "土" }, "申": { gua: "坤", wu: "土" },
             "酉": { gua: "兑", wu: "金" }, "戌": { gua: "乾", wu: "金" }, "亥": { gua: "乾", wu: "金" }
         };
 
-        // 策略库 (事机十将)
+        // 策略库
         const STRATEGIES = {
-            "甲": { name: "棘 (進戰)", desc: "宜主動出擊，大舉進攻。", type: "bad", quote: "經云：[棘]主進戰，威武之師。" },
-            "乙": { name: "儿 (詐誘)", desc: "宜以退為進，用計謀。", type: "neutral", quote: "經云：儿主告退，詐誘用間。" },
-            "丙": { name: "出 (奇襲)", desc: "宜突襲，設伏兵。", type: "bad", quote: "經云：[出]主要請，埋伏互換。" },
-            "丁": { name: "㞢 (隱遁)", desc: "宜防守，文書潛形。", type: "good", quote: "經云：㞢主投誠，逃遁休息。" },
-            "戊": { name: "券 (固守)", desc: "宜按兵不動，守舊。", type: "good", quote: "經云：券主守舊，明德之風。" },
-            "己": { name: "圠 (和解)", desc: "宜談判，妥協止損。", type: "neutral", quote: "經云：圠主和解，禁令不行。" },
-            "庚": { name: "㑒 (密謀)", desc: "宜私下運作，阻隔對手。", type: "neutral", quote: "經云：㑒主接引，密謀乘雨。" },
-            "辛": { name: "禹 (死戰)", desc: "宜艱苦攻堅，正面硬剛。", type: "bad", quote: "經云：禹主陣戰，掘地穿城。" },
-            "壬": { name: "洤 (欺詐)", desc: "宜示弱誘敵，反間計。", type: "neutral", quote: "經云：洤主佯敗，野挑施惠。" },
-            "癸": { name: "󰍴 (天網)", desc: "宜閉門不出，合圍捕捉。", type: "bad", quote: "經云：󰍴主擒縛，決水絕糧。" }
+            "甲": { name: "棘 (進戰)", desc: "宜主動出擊，啟動項目，雷厲風行。", quote: "棘主進戰，威武之師。", css: "color-bad" },
+            "乙": { name: "儿 (詐誘)", desc: "宜以退為進，虛晃一槍，使用計謀。", quote: "儿主告退，詐誘用間。", css: "color-neutral" },
+            "丙": { name: "出 (奇襲)", desc: "宜突然襲擊，埋伏兵馬，出奇制勝。", quote: "出主要請，埋伏互換。", css: "color-bad" },
+            "丁": { name: "㞢 (隱遁)", desc: "宜韜光養晦，文書防守，秘密撤退。", quote: "㞢主投誠，逃遁休息。", css: "color-good" },
+            "戊": { name: "券 (固守)", desc: "宜維持現狀，按兵不動，講究信用。", quote: "券主守舊，明德之風。", css: "color-good" },
+            "己": { name: "圠 (和解)", desc: "宜談判妥協，發布禁令，及時止損。", quote: "圠主和解，禁令不行。", css: "color-neutral" },
+            "庚": { name: "㑒 (密謀)", desc: "宜私下運作，阻隔對手，切斷聯繫。", quote: "㑒主接引，密謀乘雨。", css: "color-neutral" },
+            "辛": { name: "禹 (死戰)", desc: "宜艱苦攻堅，正面硬剛，挖掘內幕。", quote: "禹主陣戰，掘地穿城。", css: "color-bad" },
+            "壬": { name: "洤 (欺詐)", desc: "宜示弱誘敵，反間計，渾水摸魚。", quote: "洤主佯敗，野挑施惠。", css: "color-neutral" },
+            "癸": { name: "󰍴 (天網)", desc: "宜全面控制，閉門不出，合圍捕捉。", quote: "󰍴主擒縛，決水絕糧。", css: "color-bad" }
         };
 
-        // 人物库 (十二神)
+        // 人物
         const PERSONS = {
-            "子": { name: "清 (貴人)", desc: "君王、父親、大領導。" },
-            "丑": { name: "貞 (僧道)", desc: "宗教人士、心懷鬼胎者。" },
-            "寅": { name: "朴 (官吏)", desc: "公務員、管理人員。" },
-            "卯": { name: "質 (賢友)", desc: "忠誠的朋友、好人。" },
-            "辰": { name: "誠 (詐病)", desc: "騙子、殘疾或肥胖者。" },
-            "巳": { name: "廉 (將仇)", desc: "軍警、衝動者、仇人。" },
-            "午": { name: "潔 (公卿)", desc: "高級官員、掌權者。" },
-            "未": { name: "烈 (醫卜)", desc: "醫生、算命師、親戚。" },
-            "申": { name: "英 (奴賊)", desc: "下屬、小偷、服務員。" },
-            "酉": { name: "白 (狂丐)", desc: "無賴、貧窮瘋狂者。" },
-            "戌": { name: "狹 (孤殘)", desc: "孤僻者、甚至盲人。" },
-            "亥": { name: "杰 (幼眷)", desc: "晚輩、小孩、家眷。" }
+            "子": { name: "清 (貴人)", desc: "君王、父親、大領導、決策者。" },
+            "丑": { name: "貞 (僧道)", desc: "宗教人士、演員、或心懷鬼胎之人。" },
+            "寅": { name: "朴 (官吏)", desc: "公務員、管理人員、工匠。" },
+            "卯": { name: "質 (賢友)", desc: "忠誠的朋友、賢惠的妻子、好人。" },
+            "辰": { name: "誠 (詐病)", desc: "虛詐之徒、身體有殘疾、或肥胖者。" },
+            "巳": { name: "廉 (將仇)", desc: "軍警、衝動者、俠客、仇人。" },
+            "午": { name: "潔 (公卿)", desc: "高級官員、掌權者、管理者。" },
+            "未": { name: "烈 (醫卜)", desc: "醫生、算命師、親戚、技術員。" },
+            "申": { name: "英 (奴賊)", desc: "下屬、小偷、巫師、服務員。" },
+            "酉": { name: "白 (狂丐)", desc: "無賴、混混、貧窮或瘋狂的人。" },
+            "戌": { name: "狹 (孤殘)", desc: "身體有缺陷者、光頭、孤僻之人。" },
+            "亥": { name: "杰 (幼眷)", desc: "小孩、晚輩、親戚家眷。" }
         };
 
-        // 刻应库 (三十四机)
+        // 刻应
         const KEYING = {
             "子": "天淵司：深沉、基礎、水利。應：掃地、挖坑、水聲。",
-            "丑": "天廚司：飲食、天氣。應：吃飯、聚會、雲起。",
-            "寅": "天馬司：道路、行走。應：車馬聲、信件。",
-            "卯": "天庾司：傳遞、爭論。應：吵架、開窗。",
-            "辰": "天苑司：漁獵、爭鬥。應：打雷、網羅。",
-            "巳": "天關司：兵刃、變動。應：金屬聲、驚恐。",
-            "午": "天社司：文書、升遷。應：紅光、喜慶。",
-            "未": "天廟司：鬼神、祭祀。應：燒香、吃藥。",
-            "申": "天槍司：掠奪、勞苦。應：敲擊聲、受傷。",
-            "酉": "天門司：門戶、隱藏。應：關門、鎖閉。",
-            "戌": "天江司：聚集、虛驚。應：狗叫、哭聲。",
-            "亥": "天籥司：登高、觀望。應：登樓、看水。"
+            "丑": "天廚司：飲食、天氣。應：吃飯、聚會、雲起、風動。",
+            "寅": "天馬司：道路、行走。應：車馬聲、信件、行人。",
+            "卯": "天庾司：傳遞、爭論。應：吵架、私語、開窗。",
+            "辰": "天苑司：漁獵、爭鬥。應：打雷、逮捕、網羅。",
+            "巳": "天關司：兵刃、變動。應：金屬聲、驚恐、拿刀。",
+            "午": "天社司：文書、升遷。應：紅光、文字、喜慶。",
+            "未": "天廟司：鬼神、祭祀。應：燒香、吃藥、動物叫。",
+            "申": "天槍司：掠奪、勞苦。應：搬運、敲擊聲、受傷。",
+            "酉": "天門司：門戶、隱藏。應：關門、鎖閉、丟失物品。",
+            "戌": "天江司：聚集、虛驚。應：狗叫、孩童哭、聚眾。",
+            "亥": "天籥司：登高、觀望。應：登樓、看水、夜行。"
         };
 
-        // ================= 核心逻辑 =================
+        // ================= 核心逻辑 (逻辑修复版) =================
 
-        // 1. 界面初始化
         function init() {
-            createPlate('earthPlate', 125, 'char-earth', (i) => {
+            // 初始化罗盘，使用同心圆布局
+            // 地盘: 半径 135px
+            createPlate("earthPlate", 135, "char-earth", (i) => {
                 const zhi = ZHI[i];
-                const gua = ZHI_INFO[zhi].gua;
-                // 显示：地支 + 地盘秘字
+                const gua = ZHI_ATTR[zhi].gua;
                 return `${zhi}${EARTH_MAP[gua].code}`;
             });
 
-            createPlate('heavenPlate', 90, 'char-heaven', (i, el) => {
+            // 天盘: 半径 95px (在同一容器内，中心点相同，半径不同)
+            createPlate("heavenPlate", 95, "char-heaven", (i, el) => {
                 el.id = `heaven-${i}`;
-                // 初始显示占位，计算时会更新
-                return "";
+                return ""; // 内容动态生成
             });
 
             setNow();
         }
 
-        function createPlate(id, r, className, contentFn) {
-            const container = document.getElementById(id);
+        // 完美的同心圆生成函数
+        function createPlate(containerId, r, className, contentFn) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = "";
+            
+            // 容器大小是 320x320，中心点是 160, 160
+            const center = 160;
+
             for (let i = 0; i < 12; i++) {
-                // 地盘：午(6)在上方(0度)
+                // 午(6)在正上方(0度)
                 const deg = (i - 6) * 30;
-                const rad = (deg - 90) * (Math.PI / 180);
-                const x = 150 + r * Math.sin(deg * Math.PI / 180);
-                const y = 150 - r * Math.cos(deg * Math.PI / 180);
+                // 将角度转换为弧度
+                const rad = deg * (Math.PI / 180);
                 
-                const el = document.createElement('div');
+                // 计算 x, y (相对于中心点)
+                // sin(0) = 0, cos(0) = 1. Top is (0, -r)
+                // x = center + r * sin(rad)
+                // y = center - r * cos(rad)
+                const x = center + r * Math.sin(rad);
+                const y = center - r * Math.cos(rad);
+                
+                const el = document.createElement("div");
                 el.className = `char ${className}`;
-                el.style.left = (x - 15) + 'px';
-                el.style.top = (y - 15) + 'px';
+                // 使用 translate(-50%, -50%) 确保元素中心点对齐坐标
+                el.style.left = `${x}px`;
+                el.style.top = `${y}px`;
+                el.style.transform = `translate(-50%, -50%) rotate(${deg}deg)`;
                 
-                // 允许内容函数返回DOM或字符串
+                // 如果是天盘，我们需要后续反向旋转文字，所以这里先把初始旋转存起来
+                // 但为了简单，我们在 calculate 里统一处理天盘文字旋转
+                if(className.includes('earth')) {
+                     // 地盘文字不需要反转，或者保持直立？
+                     // 传统罗盘文字是头朝圆心的。为了易读性，我们保持直立。
+                     el.style.transform = `translate(-50%, -50%)`; 
+                }
+
+                // 允许contentFn处理el
                 const content = contentFn(i, el);
-                el.innerText = content;
+                if (content) el.innerText = content;
+                
                 container.appendChild(el);
             }
         }
 
-        // 2. 核心算法：月将加时
         function calculate() {
-            const inputVal = document.getElementById('dateInput').value;
+            const inputVal = document.getElementById("dateInput").value;
             if (!inputVal) return;
             const date = new Date(inputVal);
             
-            // 使用 Lunar 库处理节气
+            // 核心算法：月将加时
             const solar = Solar.fromDate(date);
             const lunar = solar.getLunar();
-
+            
             const dayGan = lunar.getDayGan();
             const hourZhi = lunar.getTimeZhi();
-            const hIdx = ZHI.indexOf(hourZhi); // 时支索引
-            
-            // 获取节气月将 (月建六合)
-            // Lunar库的 getMonthZhiExact() 返回精确到节气的月支
+            const hIdx = ZHI.indexOf(hourZhi);
+
+            // 获取月将 (基于节气)
             const monthZhi = lunar.getMonthZhiExact();
             const mIdx = ZHI.indexOf(monthZhi);
-            const gIdx = (1 - mIdx + 12) % 12; // 月将索引
+            // 月将 = 月建六合: (1 - mIdx + 12) % 12
+            const gIdx = (1 - mIdx + 12) % 12;
             const generalZhi = ZHI[gIdx];
 
-            // 旋转计算：让月将(gIdx) 转到 时支(hIdx) 的位置
-            // 目标角度 = (hIdx - 6) * 30
-            // 初始角度 = (gIdx - 6) * 30
+            // 1. 旋转天盘
+            // 目标：将 月将(gIdx) 旋转到 时支(hIdx) 的位置
+            // 角度差 = (hIdx - 6)*30 - (gIdx - 6)*30
             const rotation = ((hIdx - 6) * 30) - ((gIdx - 6) * 30);
             
-            // 应用旋转
-            const heavenPlate = document.getElementById('heavenPlate');
+            const heavenPlate = document.getElementById("heavenPlate");
             heavenPlate.style.transform = `rotate(${rotation}deg)`;
 
-            // 更新天盘文字 (反向旋转保持直立)
-            for(let i=0; i<12; i++) {
+            // 2. 更新天盘文字并保持直立
+            for (let i = 0; i < 12; i++) {
                 const el = document.getElementById(`heaven-${i}`);
-                // 获取该位置对应的八卦天象
-                const gua = ZHI_INFO[ZHI[i]].gua;
-                el.innerText = HEAVEN_MAP[gua].code; // 显示阴符怪字
-                el.style.transform = `rotate(${-rotation}deg)`;
+                const gua = ZHI_ATTR[ZHI[i]].gua;
+                el.innerText = HEAVEN_MAP[gua].code;
+                
+                // 计算文字自身的反向旋转，以保持直立
+                // 元素的初始位置是 (i-6)*30
+                // 容器旋转了 rotation
+                // 所以文字需要旋转 -(initial + rotation) ? 
+                // 不，我们的布局是 absolute left/top，没有初始 rotate。
+                // 只有容器转了。所以文字只要转 -rotation 即可保持水平。
+                el.style.transform = `translate(-50%, -50%) rotate(${-rotation}deg)`;
             }
 
-            // --- 解盘逻辑 ---
-
-            // 1. 天地大局 (吉凶)
-            // 天盘：月将 (generalZhi)
-            // 地盘：时辰 (hourZhi)
-            const hAttr = ZHI_INFO[generalZhi]; // 天盘属性
-            const eAttr = ZHI_INFO[hourZhi];    // 地盘属性
+            // 3. 解盘逻辑
             
-            // 地盘名称显示为秘字
-            const earthSecret = EARTH_MAP[eAttr.gua].full; 
-            const heavenSecret = HEAVEN_MAP[hAttr.gua].code;
-
+            // A. 天地大局
+            // 天盘：月将 generalZhi
+            // 地盘：时辰 hourZhi
+            const hAttr = ZHI_ATTR[generalZhi];
+            const eAttr = ZHI_ATTR[hourZhi];
             const rel = getRelation(hAttr.wu, eAttr.wu);
-            
-            const cardHeaven = document.getElementById('card-heaven');
-            cardHeaven.className = `card ${rel.class}`;
-            
-            document.getElementById('heavenMain').innerHTML = rel.verdict;
-            document.getElementById('heavenSub').innerHTML = 
-                `結構：天盤 <b>${heavenSecret}(${hAttr.gua}${hAttr.wu})</b> 臨 地盤 <b>${earthSecret}</b><br>${rel.desc}`;
-            
-            const centerVerdict = document.getElementById('centerVerdict');
-            centerVerdict.innerText = rel.verdict.split(" ")[0]; // 只显示吉凶
-            centerVerdict.style.color = rel.color;
-            document.getElementById('centerDesc').innerText = `${heavenSecret}${hAttr.wu} 臨 ${EARTH_MAP[eAttr.gua].code}${eAttr.wu}`;
 
-            // 2. 策略
+            const heavenMain = document.getElementById("heavenMain");
+            heavenMain.innerText = rel.verdict;
+            heavenMain.className = `content-main ${rel.css}`;
+            
+            document.getElementById("heavenSub").innerHTML = 
+                `結構：天盤 <b>${HEAVEN_MAP[hAttr.gua].code}(${hAttr.wu})</b> 臨 地盤 <b>${EARTH_MAP[eAttr.gua].code}(${eAttr.wu})</b><br>${rel.desc}`;
+            
+            // 中心大字
+            const centerVerdict = document.getElementById("centerVerdict");
+            centerVerdict.innerText = rel.verdict.split(" ")[0]; // 取前两个字 "比和"
+            centerVerdict.className = `verdict-big ${rel.css}`;
+            document.getElementById("centerDesc").innerText = `${HEAVEN_MAP[hAttr.gua].code} 臨 ${EARTH_MAP[eAttr.gua].code}`;
+
+            // B. 策略
             const strat = STRATEGIES[dayGan];
-            const cardStrat = document.getElementById('card-strat');
-            cardStrat.className = `card ${strat.type}`;
-            
-            document.getElementById('stratMain').innerText = strat.name;
-            document.getElementById('stratSub').innerText = strat.desc;
-            document.getElementById('stratQuote').innerText = strat.quote;
+            const stratMain = document.getElementById("stratMain");
+            stratMain.innerText = strat.name;
+            stratMain.className = `content-main ${strat.css}`;
+            document.getElementById("stratSub").innerText = strat.desc;
+            document.getElementById("stratQuote").innerText = strat.quote;
 
-            // 3. 用神
+            // C. 用神
             const person = PERSONS[hourZhi];
-            document.getElementById('personMain').innerText = person.name;
-            document.getElementById('personSub').innerText = person.desc;
+            document.getElementById("personMain").innerText = person.name;
+            document.getElementById("personSub").innerText = person.desc;
 
-            // 4. 刻应
-            document.getElementById('keyingMain').innerText = KEYING[hourZhi];
+            // D. 刻应
+            document.getElementById("keyingMain").innerText = KEYING[hourZhi];
+            
+            // 震动反馈 (如果是在 Capacitor 环境)
+            try {
+                if (window.Capacitor) {
+                   // Capacitor logic here if needed
+                } else if (navigator.vibrate) {
+                    navigator.vibrate(15);
+                }
+            } catch(e){}
         }
 
         function getRelation(hWu, eWu) {
@@ -470,35 +597,35 @@
             if (hWu === eWu) return { 
                 verdict: "比和 (大吉)", 
                 desc: "天地同氣，力量疊加，利於合作。", 
-                class: "stable", color: "#d4af37" 
+                css: "color-stable" 
             };
             if ((hIdx + 1) % 5 === eIdx) return { 
                 verdict: "天生地 (順遂)", 
                 desc: "天時生助地利，有貴人或政策支持。", 
-                class: "good", color: "#32d74b" 
+                css: "color-good" 
             };
             if ((eIdx + 1) % 5 === hIdx) return { 
                 verdict: "地生天 (穩固)", 
                 desc: "基礎生助天時，根基穩固，下屬得力。", 
-                class: "good", color: "#32d74b" 
+                class: "good", css: "color-good" 
             };
             if ((hIdx + 2) % 5 === eIdx) return { 
                 verdict: "天剋地 (迫局)", 
-                desc: "天時壓制地利，名為'迫'。環境艱難，需強力推進。", 
-                class: "neutral", color: "#0a84ff" 
+                desc: "天時壓制地利，環境艱難，需強力推進。", 
+                css: "color-neutral" 
             };
             if ((eIdx + 2) % 5 === hIdx) return { 
                 verdict: "地剋天 (逆局)", 
-                desc: "地利反噬天時，名為'逆'。下犯上，內亂，不可強為。", 
-                class: "bad", color: "#ff453a" 
+                desc: "地利反噬天時，下犯上，內亂，不可強為。", 
+                css: "color-bad" 
             };
-            return { verdict: "未知", desc: "", class: "", color: "#fff" };
+            return { verdict: "未知", desc: "", css: "" };
         }
 
         function setNow() {
             const now = new Date();
             now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-            document.getElementById('dateInput').value = now.toISOString().slice(0, 16);
+            document.getElementById("dateInput").value = now.toISOString().slice(0, 16);
             calculate();
         }
 
