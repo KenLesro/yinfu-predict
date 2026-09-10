@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1114">
+  <meta name="description" content="神機兵占：以天地盤、十將與十二時辰象意，研習陰符兵占原型。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>神機兵占 · 陰符演局</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./vendor/lunar-1.6.12.js"></script>
+  <script defer src="./engine.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#casting">跳至演局</a>
+  <div class="app-shell">
+    <header class="masthead">
+      <div><p class="eyebrow">陰符 · 演局研習</p><h1>神機兵占</h1></div>
+      <span class="edition">研習版 <b>7.0</b></span>
+    </header>
+    <main>
+      <section class="workspace" aria-label="演局工作區">
+        <div class="control-side">
+          <form id="casting" novalidate>
+            <div class="section-heading"><h2>起局時間</h2><span class="small">北京時間 UTC+8</span></div>
+            <label for="civil">日期與時間</label>
+            <input id="civil" name="civil" type="datetime-local" min="1900-01-01T00:00" max="2100-12-31T23:59" required aria-describedby="date-help error">
+            <p id="date-help" class="help">按北京時間輸入，海外使用亦採用同一時間基準。</p>
+            <div class="actions"><button class="primary" type="submit">演局</button><button id="now" type="button">歸位 · 現在</button></div>
+            <label class="live-control"><input id="live" type="checkbox" checked><span>隨現在時間更新</span><span id="live-label" class="small">已開啟</span></label>
+            <p id="error" class="error" role="alert" hidden></p>
+          </form>
+          <div class="calendar" id="calendar" aria-label="本局曆法資料">
+            <p id="lunar-date">正在準備曆法…</p>
+            <dl><div><dt>日干支</dt><dd id="day">—</dd></div><div><dt>月建</dt><dd id="month">—</dd></div><div><dt>時支</dt><dd id="hour">—</dd></div><div><dt>原型月將</dt><dd id="general">—</dd></div></dl>
+          </div>
+          <p class="time-note" id="cast-time"></p>
+        </div>
+        <figure class="compass-panel" aria-labelledby="compass-caption">
+          <div class="compass" id="compass" aria-hidden="true">
+            <span class="direction south">南 · 午</span><span class="direction north">北 · 子</span>
+            <div class="earth-ring" id="earth-ring"></div>
+            <div class="heaven-ring" id="heaven-ring"></div>
+            <div class="core"><span class="eyebrow">天地大局</span><strong id="verdict">—</strong><span id="relation-subtitle">等待演局</span></div>
+          </div>
+          <figcaption id="compass-caption">外盤為地，內盤為天 · 南上北下</figcaption>
+          <p id="plate-description" class="sr-only"></p>
+        </figure>
+      </section>
+      <div id="results" class="results" hidden>
+        <section class="reading-card environment" aria-labelledby="environment-heading">
+          <div class="section-heading"><h2 id="environment-heading">天地關係</h2><span class="small">司天輪範</span></div>
+          <p class="reading-title" id="environment-title"></p><p id="environment-text"></p>
+          <p class="annotation">五行取天地盤所屬卦象，不等同地支本氣。</p>
+        </section>
+        <section class="reading-card" aria-labelledby="strategy-heading">
+          <div class="section-heading"><h2 id="strategy-heading">事機十將</h2><span class="small" id="strategy-gan"></span></div>
+          <p class="reading-title"><span id="strategy-symbol" class="seal"></span><span id="strategy-title"></span></p><p id="strategy-text"></p>
+          <p class="annotation">象意研習 · 現代釋義</p>
+        </section>
+        <section class="reading-card" aria-labelledby="person-heading">
+          <div class="section-heading"><h2 id="person-heading">人物十二神</h2><span class="small">人物取象</span></div>
+          <p class="reading-title" id="person-title"></p><p id="person-text"></p>
+          <p class="annotation">用於反思關係，不據時辰判定他人品格。</p>
+        </section>
+        <section class="reading-card" aria-labelledby="observation-heading">
+          <div class="section-heading"><h2 id="observation-heading">外應觀察</h2><span class="small">十二時辰簡表</span></div>
+          <p class="reading-title" id="observation-title"></p><p id="observation-text"></p>
+          <p class="annotation">原型中的觀察線索，並非事件必將發生。</p>
+        </section>
+      </div>
+      <section class="notes" aria-label="使用說明">
+        <details>
+          <summary>這一局如何計算？</summary>
+          <div class="detail-body"><p id="rule-trace">演局後可查看計算依據。</p><p>沿用原稿 V6.1 的「月建簡式」：月建與子至亥的序號相配，月將序號為 (1 − 月建序號 + 12) mod 12。此式尚未與原典逐條校勘，不等同已驗證的中氣換將法。</p><p>日干於北京時間 00:00 換日，子時從 23:00 起。未套用真太陽時、地理經度或歷史夏令時間。</p><p>天盤月將加臨地盤時支；日干索引十將，時支索引人物與外應。盤面是示意圖，不是手機指南針。</p></div>
+        </details>
+        <details>
+          <summary>版本與文獻</summary>
+          <div class="detail-body"><p>本版承接《神機兵占.html》V6.1，保留天地盤、事機十將、人物十二神與外應四個部分。原稿署「道藏輯要」，尚無可逐條核驗的卷頁對照。</p><p>斷語均標為原稿取象或現代釋義；未把它們標成已核實的經文。原稿中的「三十四機」目前只有十二組資料，故本版如實標作十二時辰簡表。</p><p>此工具供傳統文化研習與娛樂；尚未驗證現實預測能力。</p><p>曆法：lunar-javascript 1.6.12，依 MIT 授權隨程式提供。<a href="./vendor/LICENSE-lunar.txt">查看第三方授權</a></p></div>
+        </details>
+        <details>
+          <summary>加入主畫面與離線使用</summary>
+          <div class="detail-body"><p>以 Safari 開啟已部署的 HTTPS 網址，在分享選單選擇「加入主畫面」。等頁尾顯示「離線資源已就緒」後，此版本即可在離線時開啟。</p><p>直接開啟下載的 index.html 也可演局，須保留同一資料夾內的所有檔案；此方式不會安裝離線快取。清除瀏覽器資料後需重新連線載入。</p><p>日期在你的裝置內計算。本版沒有帳號、廣告、分析追蹤或向伺服器傳送日期的功能。</p></div>
+        </details>
+      </section>
+      <noscript><p class="error">請啟用 JavaScript 才能進行演局。靜態說明仍可閱讀。</p></noscript>
+    </main>
+    <footer><span>神機兵占 · 研習版 7.0.0</span><span id="offline-status" role="status">本機計算</span><button id="update" type="button" hidden>新版已就緒，重新載入</button></footer>
+  </div>
+</body>
+</html>

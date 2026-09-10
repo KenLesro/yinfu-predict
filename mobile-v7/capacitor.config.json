@@ -1,0 +1,7 @@
+{
+  "appId": "com.kenlesro.shenjibingzhan",
+  "appName": "神機兵占",
+  "webDir": "dist",
+  "backgroundColor": "#0b1114",
+  "ios": {"contentInset": "never", "preferredContentMode": "mobile"}
+}

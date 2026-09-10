@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#000000" />
+  <title>太公陰符經 · 終極兵占 (V6.1)</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.6.12/lunar.js"></script>
+
+  <style>
+    :root{
+      --bg: #050505;
+      --panel: rgba(20, 20, 23, 0.95);
+      --gold: #d4af37;
+      --gold-glow: rgba(212, 175, 55, 0.30);
+      --red: #ff3b30;
+      --green: #34c759;
+      --blue: #007aff;
+
+      --font-serif: "Songti SC","Noto Serif SC",serif;
+      --font-mono: "SF Mono","Menlo",monospace;
+
+      /* 自适应罗盘尺寸：永不贴边 */
+      --stage: min(360px, 92vw);
+      /* 轨道安全边距：避免字符触碰边缘 */
+      --radius-gap: 30px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+
+    body{
+      margin: 0;
+      color: #e5e5e7;
+      background: radial-gradient(circle at center, #1c1c1e 0%, #000 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+
+      padding:
+        calc(12px + env(safe-area-inset-top))
+        0
+        calc(28px + env(safe-area-inset-bottom))
+        0;
+
+      display: flex;
+      justify-content: center;
+    }
+
+    /* 内容容器：统一左右留白，永远不贴边 */
+    .app{
+      width: min(560px, 100%);
+      padding: 0 clamp(14px, 4vw, 22px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header{
+      text-align: center;
+      margin-bottom: 14px;
+      width: 100%;
+    }
+    h1{
+      font-family: var(--font-serif);
+      color: var(--gold);
+      font-size: 1.6rem;
+      margin: 0;
+      letter-spacing: 4px;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+    }
+    .subtitle{
+      font-size: 0.72rem;
+      color: #666;
+      margin-top: 6px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    /* 控制台：小屏自动换行，永不挤爆 */
+    .console{
+      width: 100%;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin: 12px 0 22px;
+
+      background: rgba(17,17,17,0.85);
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.10);
+      backdrop-filter: blur(10px);
+    }
+
+    input[type="datetime-local"]{
+      flex: 1 1 240px;
+      min-width: 200px;
+      background: transparent;
+      border: 1px solid rgba(212,175,55,0.18);
+      color: var(--gold);
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      text-align: center;
+      padding: 10px 10px;
+      border-radius: 10px;
+    }
+
+    .btn{
+      flex: 0 0 auto;
+      background: var(--gold);
+      color: #000;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.25);
+    }
+    .btn:active{ transform: translateY(1px); }
+
+    .btn-ghost{
+      background: transparent;
+      color: var(--gold);
+      border: 1px solid rgba(212,175,55,0.25);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-ghost:active{ transform: translateY(1px); }
+
+    .live-toggle{
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.10);
+      color: rgba(255,255,255,0.75);
+      user-select: none;
+      white-space: nowrap;
+    }
+    .live-toggle input{
+      width: 16px;
+      height: 16px;
+      accent-color: var(--gold);
+    }
+
+    /* 罗盘区：自适应且严格居中 */
+    .artifact-stage{
+      position: relative;
+      width: var(--stage);
+      aspect-ratio: 1 / 1;
+      margin: 0 auto 26px;
+    }
+
+    .plate{
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: transform 1s cubic-bezier(0.2, 0.8, 0.2, 1);
+      pointer-events: none;
+    }
+
+    .plate-earth{
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(transparent 62%, #0a0a0a 63%, #1c1c1e 100%);
+      border: 1px solid rgba(255,255,255,0.14);
+      box-shadow: 0 0 40px rgba(0,0,0,0.6);
+      z-index: 1;
+    }
+    .plate-earth::after{
+      content: '';
+      position: absolute;
+      inset: 8px;
+      border: 1px dashed rgba(255,255,255,0.18);
+      border-radius: 50%;
+      opacity: 0.55;
+    }
+
+    .plate-heaven{
+      width: 62%;
+      height: 62%;
+      border: 1px dashed rgba(212, 175, 55, 0.30);
+      z-index: 2;
+    }
+    .plate-heaven::before{
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: 50%;
+      box-shadow: 0 0 15px var(--gold-glow);
+      opacity: 0.55;
+    }
+
+    .char{
+      position: absolute;
+      width: 32px;
+      height: 32px;
+      transform: translate(-50%, -50%) rotate(var(--trot, 0deg));
+      transform-origin: center center;
+      text-align: center;
+      user-select: none;
+    }
+
+    .char-e{
+      color: #666;
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      line-height: 1.05;
+    }
+
+    .char-h{
+      font-size: 1.38rem;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+      font-family: var(--font-serif);
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+    }
+
+    .core-display{
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      z-index: 10;
+      width: 140px;
+      pointer-events: none;
+    }
+    .core-verdict{
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: #fff;
+      white-space: nowrap;
+      text-shadow: 0 0 20px rgba(0,0,0,0.8);
+    }
+    .core-sub{
+      font-size: 0.65rem;
+      color: var(--gold);
+      letter-spacing: 2px;
+      margin-top: 6px;
+      opacity: 0.85;
+    }
+
+    /* 情报卡片 */
+    .intel-grid{
+      display: grid;
+      gap: 12px;
+      width: 100%;
+    }
+    .intel-card{
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-left: 4px solid #555;
+      padding: 14px 14px;
+      border-radius: 12px;
+      position: relative;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.25);
+    }
+    .card-header{
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .card-title{
+      color: #8a8a8a;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+    .card-val{
+      color: rgba(212,175,55,0.9);
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      opacity: 0.9;
+      white-space: nowrap;
+    }
+    .main-cmd{
+      font-size: 1.06rem;
+      font-weight: 900;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+    .sub-cmd{
+      font-size: 0.88rem;
+      color: #b1b1b1;
+      line-height: 1.55;
+    }
+    .source-quote{
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(255,255,255,0.14);
+      font-size: 0.72rem;
+      color: #6e6e6e;
+      font-family: var(--font-serif);
+      font-style: italic;
+    }
+
+    /* 状态色 */
+    .s-danger { border-left-color: var(--red); }
+    .t-danger { color: var(--red); }
+    .s-success { border-left-color: var(--green); }
+    .t-success { color: var(--green); }
+    .s-warn { border-left-color: var(--gold); }
+    .t-warn { color: var(--gold); }
+    .s-neutral { border-left-color: var(--blue); }
+    .t-neutral { color: var(--blue); }
+
+    footer{
+      margin-top: 28px;
+      text-align: center;
+      color: rgba(255,255,255,0.20);
+      font-size: 0.68rem;
+      letter-spacing: 1px;
+    }
+
+    /* 极小屏：按钮独占一行更稳 */
+    @media (max-width: 360px){
+      .btn, .btn-ghost { width: 100%; }
+      input[type="datetime-local"]{ min-width: 0; width: 100%; }
+      .live-toggle{ width: 100%; justify-content: center; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <header>
+      <h1>太公陰符經</h1>
+      <div class="subtitle">ULTIMATE STRATEGIC SYSTEM V6.1</div>
+    </header>
+
+    <div class="console">
+      <input type="datetime-local" id="dtInput" />
+      <button class="btn" onclick="deployStrategy()">演局決策</button>
+      <button class="btn-ghost" onclick="resetTime(true, false)">归位(现在)</button>
+
+      <label class="live-toggle" title="开启后将自动跟随当前时间刷新">
+        <input type="checkbox" id="liveToggle" checked />
+        <span>实时归位</span>
+      </label>
+    </div>
+
+    <div class="artifact-stage">
+      <div class="plate plate-earth" id="earthPlate"></div>
+      <div class="plate plate-heaven" id="heavenPlate"></div>
+
+      <div class="core-display">
+        <div id="coreVerdict" class="core-verdict">-</div>
+        <div class="core-sub">天地大局</div>
+      </div>
+    </div>
+
+    <div class="intel-grid">
+      <div class="intel-card" id="card-env">
+        <div class="card-header">
+          <span class="card-title">BATTLEFIELD (客觀)</span>
+          <span class="card-val">司天輪範</span>
+        </div>
+        <div class="main-cmd" id="envMain">WAITING...</div>
+        <div class="sub-cmd" id="envSub">-</div>
+      </div>
+
+      <div class="intel-card" id="card-cmd">
+        <div class="card-header">
+          <span class="card-title">COMMAND (策略)</span>
+          <span class="card-val">事機十將</span>
+        </div>
+        <div class="main-cmd" id="cmdMain">-</div>
+        <div class="sub-cmd" id="cmdSub">-</div>
+        <div class="source-quote" id="cmdQuote">-</div>
+      </div>
+
+      <div class="intel-card s-neutral">
+        <div class="card-header">
+          <span class="card-title">TARGET (對手)</span>
+          <span class="card-val">人物十二神</span>
+        </div>
+        <div class="main-cmd" id="targetMain">-</div>
+        <div class="sub-cmd" id="targetSub">-</div>
+      </div>
+
+      <div class="intel-card" style="border-left-color:#666;">
+        <div class="card-header">
+          <span class="card-title">RADAR (外應)</span>
+          <span class="card-val">刻應三十四機</span>
+        </div>
+        <div class="sub-cmd" id="radarMain" style="color:var(--gold); font-weight:900;">-</div>
+      </div>
+    </div>
+
+    <footer>
+      <p>SOURCE: DAOZANG JIYAO</p>
+    </footer>
+  </div>
+
+  <script>
+    const ZHI = ["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
+
+    const HEAVEN_DATA = {
+      "乾": { char: "夰", wu: "金", color: "#e5e5e7" },
+      "兑": { char: "鋋", wu: "金", color: "#e5e5e7" },
+      "离": { char: "焱", wu: "火", color: "#ff3b30" },
+      "震": { char: "雺", wu: "木", color: "#34c759" },
+      "巽": { char: "飍", wu: "木", color: "#34c759" },
+      "坎": { char: "囦", wu: "水", color: "#007aff" },
+      "艮": { char: "屵", wu: "土", color: "#d4af37" },
+      "坤": { char: "甡", wu: "土", color: "#d4af37" }
+    };
+
+    const EARTH_DATA = {
+      "乾": { char: "夾", desc: "西北" },
+      "兑": { char: "通", desc: "正西" },
+      "离": { char: "烈", desc: "正南" },
+      "震": { char: "信", desc: "正東" },
+      "巽": { char: "揚", desc: "東南" },
+      "坎": { char: "災", desc: "正北" },
+      "艮": { char: "純", desc: "東北" },
+      "坤": { char: "靜", desc: "西南" }
+    };
+
+    const ZHI_MAP = {
+      "子": { gua: "坎", wu: "水" }, "丑": { gua: "艮", wu: "土" }, "寅": { gua: "艮", wu: "土" },
+      "卯": { gua: "震", wu: "木" }, "辰": { gua: "巽", wu: "木" }, "巳": { gua: "巽", wu: "木" },
+      "午": { gua: "离", wu: "火" }, "未": { gua: "坤", wu: "土" }, "申": { gua: "坤", wu: "土" },
+      "酉": { gua: "兑", wu: "金" }, "戌": { gua: "乾", wu: "金" }, "亥": { gua: "乾", wu: "金" }
+    };
+
+    const STRATS = {
+      "甲": { cmd: "全軍突擊 (棘)", desc: "時機成熟，主力進攻。", type: "s-danger", quote: "[棘]主進戰，威武之師。" },
+      "乙": { cmd: "誘敵深入 (儿)", desc: "以退為進，虛晃一槍。", type: "s-neutral", quote: "儿主告退，詐誘用間。" },
+      "丙": { cmd: "奇兵劫營 (出)", desc: "非常規作戰，突襲。", type: "s-danger", quote: "[出]主要請，埋伏互換。" },
+      "丁": { cmd: "金蟬脫殼 (㞢)", desc: "隱蔽行蹤，文書偽裝。", type: "s-success", quote: "㞢主投誠，逃遁休息。" },
+      "戊": { cmd: "不動如山 (券)", desc: "固守陣地，依靠信用。", type: "s-success", quote: "券主守舊，明德之風。" },
+      "己": { cmd: "止損和談 (圠)", desc: "發布禁令，清理內部。", type: "s-neutral", quote: "圠主和解，禁令不行。" },
+      "庚": { cmd: "斷其糧道 (㑒)", desc: "私下運作，設置障礙。", type: "s-warn", quote: "㑒主接引，密謀乘雨。" },
+      "辛": { cmd: "背水一戰 (禹)", desc: "艱苦攻堅，挖掘內幕。", type: "s-danger", quote: "禹主陣戰，掘地穿城。" },
+      "壬": { cmd: "渾水摸魚 (洤)", desc: "示弱誘敵，散布假情報。", type: "s-neutral", quote: "洤主佯敗，野挑施惠。" },
+      "癸": { cmd: "天網恢恢 (󰍴)", desc: "全面封鎖，關門打狗。", type: "s-danger", quote: "󰍴主擒縛，決水絕糧。" }
+    };
+
+    const TARGETS = {
+      "子": { name: "權力核心 (清)", desc: "君王、父親、最高決策者。" },
+      "丑": { name: "雙面人 (貞)", desc: "宗教人士、心懷鬼胎者。" },
+      "寅": { name: "執行官 (朴)", desc: "公務員、管理層、工匠。" },
+      "卯": { name: "盟友 (質)", desc: "忠誠的朋友、夥伴。" },
+      "辰": { name: "虛詐者 (誠)", desc: "騙子、殘疾或肥胖者。" },
+      "巳": { name: "好戰者 (廉)", desc: "軍警、衝動者、死敵。" },
+      "午": { name: "顯貴 (潔)", desc: "高級官員、掌權者。" },
+      "未": { name: "技術流 (烈)", desc: "醫生、軍師、親戚。" },
+      "申": { name: "下層勢力 (英)", desc: "下屬、小偷、服務員。" },
+      "酉": { name: "破壞者 (白)", desc: "無賴、貧窮瘋狂者。" },
+      "戌": { name: "孤僻者 (狹)", desc: "性格孤僻、身體有缺憾者。" },
+      "亥": { name: "家眷 (杰)", desc: "小孩、晚輩、後勤人員。" }
+    };
+
+    const RADAR = {
+      "子": "天淵司：深沉。徵兆：掃地聲、水聲、挖坑。",
+      "丑": "天廚司：飲食。徵兆：吃飯、聚會、風雲變色。",
+      "寅": "天馬司：道路。徵兆：車馬聲、信件快遞、行人。",
+      "卯": "天庾司：口舌。徵兆：吵架、私語、開窗。",
+      "辰": "天苑司：爭鬥。徵兆：雷聲、逮捕、漁獵。",
+      "巳": "天關司：驚恐。徵兆：金屬撞擊聲、拿刀、驚叫。",
+      "午": "天社司：喜慶。徵兆：紅光、紅衣人、文字。",
+      "未": "天廟司：祭祀。徵兆：燒香氣味、吃藥、動物叫。",
+      "申": "天槍司：受傷。徵兆：搬運重物、敲擊聲、跌打。",
+      "酉": "天門司：閉藏。徵兆：關門聲、鎖閉、找東西。",
+      "戌": "天江司：虛驚。徵兆：狗叫、孩童哭鬧。",
+      "亥": "天籥司：觀望。徵兆：上樓梯、看水、夜行。"
+    };
+
+    let liveTimer = null;
+    let resizeTimer = null;
+
+    function getRadiusGap(){
+      const v = getComputedStyle(document.documentElement).getPropertyValue("--radius-gap").trim();
+      const n = parseFloat(v);
+      return Number.isFinite(n) ? n : 30;
+    }
+
+    function init(firstLoad = false){
+      initPlates();
+      if(firstLoad) resetTime(true, true);  // 首次强制归位 + 立即刷新
+      else deployStrategy();                // resize 后保持当前时间继续推演
+      bindUIOnce();
+      syncLiveState();
+    }
+
+    function initPlates(){
+      const earth = document.getElementById("earthPlate");
+      const heaven = document.getElementById("heavenPlate");
+
+      // 地盘轨道：动态半径，防止挤边
+      const earthSize = earth.clientWidth;
+      const earthR = Math.max(0, earthSize / 2 - getRadiusGap());
+
+      renderPlate("earthPlate", earthR, (i, x, y) => {
+        const zhi = ZHI[i];
+        const gua = ZHI_MAP[zhi].gua;
+        const info = EARTH_DATA[gua];
+
+        const el = document.createElement("div");
+        el.className = "char char-e";
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        el.innerHTML =
+          `<span style="font-size:0.92rem;color:#fff;font-weight:900;">${zhi}</span>
+           <span style="font-size:0.72rem;opacity:0.65;">${info.char}</span>`;
+        return el;
+      });
+
+      // 天盘轨道：动态半径
+      const heavenSize = heaven.clientWidth;
+      const heavenR = Math.max(0, heavenSize / 2 - getRadiusGap());
+
+      renderPlate("heavenPlate", heavenR, (i, x, y) => {
+        const el = document.createElement("div");
+        el.className = "char char-h";
+        el.id = `heaven-${i}`;
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        return el;
+      });
+    }
+
+    function renderPlate(id, r, contentFn){
+      const container = document.getElementById(id);
+      container.innerHTML = "";
+
+      const cx = container.clientWidth / 2;
+      const cy = container.clientHeight / 2;
+
+      for(let i=0; i<12; i++){
+        // 午(6)在正上方
+        const deg = (i - 6) * 30;
+        const rad = deg * (Math.PI / 180);
+
+        const x = cx + r * Math.sin(rad);
+        const y = cy - r * Math.cos(rad);
+
+        const el = contentFn(i, x, y, deg);
+        container.appendChild(el);
+      }
+    }
+
+    function deployStrategy(){
+      const val = document.getElementById("dtInput").value;
+      if(!val) return;
+
+      const date = new Date(val);
+      const solar = Solar.fromDate(date);
+      const lunar = solar.getLunar();
+
+      const dayGan = lunar.getDayGan();
+      const hourZhi = lunar.getTimeZhi();
+
+      const hIdx = ZHI.indexOf(hourZhi);
+      const monthZhi = lunar.getMonthZhiExact();
+      const mIdx = ZHI.indexOf(monthZhi);
+
+      const gIdx = (1 - mIdx + 12) % 12; // 月将
+      const generalZhi = ZHI[gIdx];
+
+      // 旋转天盘：用 CSS 变量，保证 translate 永不被覆盖
+      const rotation = (hIdx - gIdx) * 30;
+      const heavenPlate = document.getElementById("heavenPlate");
+      heavenPlate.style.setProperty("--rot", `${rotation}deg`);
+
+      // 更新天盘文字 + 反向旋转保持直立
+      for(let i=0; i<12; i++){
+        const el = document.getElementById(`heaven-${i}`);
+        if(!el) continue;
+        const gua = ZHI_MAP[ZHI[i]].gua;
+        const data = HEAVEN_DATA[gua];
+        el.textContent = data.char;
+        el.style.color = data.color;
+        el.style.setProperty("--trot", `${-rotation}deg`);
+      }
+
+      // 环境判断
+      const hAttr = ZHI_MAP[generalZhi];
+      const eAttr = ZHI_MAP[hourZhi];
+      const rel = analyzeBattlefield(hAttr.wu, eAttr.wu);
+
+      const cardEnv = document.getElementById("card-env");
+      cardEnv.className = `intel-card ${rel.css}`;
+      document.getElementById("envMain").innerText = rel.verdict;
+      document.getElementById("envSub").innerHTML =
+        `天盤[${hAttr.wu}] 臨 地盤[${eAttr.wu}]<br>${rel.desc}`;
+
+      const coreVerdict = document.getElementById("coreVerdict");
+      coreVerdict.innerText = rel.verdict.split(" ")[0];
+      coreVerdict.style.color = rel.color;
+
+      // 策略
+      const strat = STRATS[dayGan];
+      const cardCmd = document.getElementById("card-cmd");
+      cardCmd.className = `intel-card ${strat.type}`;
+      document.getElementById("cmdMain").innerText = strat.cmd;
+      document.getElementById("cmdSub").innerText = strat.desc;
+      document.getElementById("cmdQuote").innerText = `經云：${strat.quote}`;
+
+      // 对手
+      const target = TARGETS[hourZhi];
+      document.getElementById("targetMain").innerText = target.name;
+      document.getElementById("targetSub").innerText = target.desc;
+
+      // 外应
+      document.getElementById("radarMain").innerText = RADAR[hourZhi];
+
+      if(navigator.vibrate) navigator.vibrate(15);
+    }
+
+    function analyzeBattlefield(hWu, eWu){
+      const cycle = ["木","火","土","金","水"];
+      const hIdx = cycle.indexOf(hWu);
+      const eIdx = cycle.indexOf(eWu);
+
+      if(hWu === eWu) return { verdict:"比和 (穩固)", color:"#d4af37", css:"s-warn", desc:"天地同氣，陣線穩固。" };
+      if((hIdx + 1) % 5 === eIdx) return { verdict:"天生地 (大吉)", color:"#34c759", css:"s-success", desc:"天道助我，大勢所趨。" };
+      if((eIdx + 1) % 5 === hIdx) return { verdict:"地生天 (得力)", color:"#34c759", css:"s-success", desc:"根基深厚，後勤充足。" };
+      if((hIdx + 2) % 5 === eIdx) return { verdict:"天剋地 (迫局)", color:"#ff3b30", css:"s-danger", desc:"名為[迫]。泰山壓頂，強力推進。" };
+      if((eIdx + 2) % 5 === hIdx) return { verdict:"地剋天 (逆局)", color:"#ff3b30", css:"s-danger", desc:"名為[逆]。下犯上，內亂叢生。" };
+      return { verdict:"未知", color:"#888", css:"" };
+    }
+
+    /**
+     * resetTime(force, enableLive)
+     * force: 强制把时间设为现在并刷新（用于按钮/首次）
+     * enableLive: 是否同时把“实时归位”勾上（首次建议 true）
+     */
+    function resetTime(force = false, enableLive = false){
+      const toggle = document.getElementById("liveToggle");
+      if(enableLive && toggle) toggle.checked = true;
+
+      if(!force && (!toggle || !toggle.checked)) return;
+
+      const dt = document.getElementById("dtInput");
+      const now = new Date();
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      dt.value = now.toISOString().slice(0,16);
+      deployStrategy();
+    }
+
+    function startLive(){
+      stopLive();
+      liveTimer = setInterval(() => {
+        const toggle = document.getElementById("liveToggle");
+        if(!toggle || !toggle.checked) return;
+
+        const dt = document.getElementById("dtInput");
+        // 用户正在编辑时别抢键盘
+        if(document.activeElement === dt) return;
+
+        // 非强制：只在实时勾选时运行
+        resetTime(false, false);
+      }, 15000); // 15秒刷新：足够“实时”，不会疯狂耗电
+    }
+
+    function stopLive(){
+      if(liveTimer) clearInterval(liveTimer);
+      liveTimer = null;
+    }
+
+    function syncLiveState(){
+      const toggle = document.getElementById("liveToggle");
+      if(toggle && toggle.checked) startLive();
+      else stopLive();
+    }
+
+    let uiBound = false;
+    function bindUIOnce(){
+      if(uiBound) return;
+      uiBound = true;
+
+      const dt = document.getElementById("dtInput");
+      const toggle = document.getElementById("liveToggle");
+
+      // 用户手动改时间 => 自动退出实时归位
+      dt.addEventListener("input", () => {
+        if(toggle) toggle.checked = false;
+        syncLiveState();
+      });
+
+      // 勾上实时 => 立刻归位一次 + 开始定时
+      toggle.addEventListener("change", () => {
+        if(toggle.checked) resetTime(true, false);
+        syncLiveState();
+      });
+
+      // 窗口变化：重算盘面，避免字符跑偏
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => init(false), 80);
+      });
+    }
+
+    init(true);
+  </script>
+</body>
+</html>
